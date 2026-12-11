@@ -920,6 +920,7 @@ img{-webkit-touch-callout:none}
           <div class="form-field"><label>Nombre</label><input type="text" id="cliente-nombre" placeholder="Tu nombre" autocomplete="off"/></div>
           <div class="form-field"><label>Apellido</label><input type="text" id="cliente-apellido" placeholder="Tu apellido" autocomplete="off"/></div>
         </div>
+        <div class="form-field"><label>DNI</label><input type="text" inputmode="numeric" id="cliente-dni" placeholder="Número de documento" autocomplete="off" maxlength="12"/></div>
         <div class="form-field"><label>Teléfono</label><input type="tel" id="cliente-telefono" placeholder="Tu número de contacto" autocomplete="off"/></div>
         <div class="form-field"><label>Domicilio</label><input type="text" id="cliente-domicilio" placeholder="Calle, número y localidad" autocomplete="off"/></div>
         <div class="form-field"><label>Dirección del local</label><input type="text" id="cliente-local" placeholder="Dirección de tu comercio" autocomplete="off"/></div>
@@ -1403,12 +1404,13 @@ async function enviarPresupuesto(){
   const vendedorNombre = vendedorId ? vendedorSel.options[vendedorSel.selectedIndex]?.text || null : null;
   const payload={cliente:nombre.trim(),telefono,plan:planTexto,observaciones:obs,sucursal_id:sucursalActual?.id||null,vendedor_id:vendedorId?parseInt(vendedorId):null,vendedor_nombre:vendedorNombre,items:cart.filter(i=>i.checked!==false).map(i=>{const bp=i._precio_base||parsePrice(i.precio);return{nombre:i.nombre,codigo:formatCodigo(i.codigo),precio:Math.round(bp),qty:i.qty};})};
   const extra=leerDatosExtraCliente();
-  Object.assign(payload,{domicilio:extra.domicilio,direccion_local:extra.direccion_local,condicion_iva:extra.condicion_iva});
+  Object.assign(payload,{dni:extra.dni,domicilio:extra.domicilio,direccion_local:extra.direccion_local,condicion_iva:extra.condicion_iva});
   // Guardar el cliente en la tabla de seguimiento (en paralelo, no frena el envío)
   guardarClienteSeguimiento({
     nombre:document.getElementById("cliente-nombre")?.value.trim()||"",
     apellido:document.getElementById("cliente-apellido")?.value.trim()||null,
     telefono:telefono||null,
+    dni:extra.dni,
     domicilio:extra.domicilio,
     direccion_local:extra.direccion_local,
     condicion_iva:extra.condicion_iva,
@@ -1433,6 +1435,7 @@ async function enviarPresupuesto(){
 /* ══ DATOS EXTRA DEL CLIENTE + TABLA clientes_seguimiento ══ */
 function leerDatosExtraCliente(){
   return {
+    dni:(document.getElementById("cliente-dni")?.value||"").replace(/[^0-9]/g,"")||null,
     domicilio:document.getElementById("cliente-domicilio")?.value.trim()||null,
     direccion_local:document.getElementById("cliente-local")?.value.trim()||null,
     condicion_iva:document.getElementById("cliente-iva")?.value||"Consumidor Final"
@@ -1441,6 +1444,7 @@ function leerDatosExtraCliente(){
 function datosExtraResumenHTML(){
   const x=leerDatosExtraCliente();
   let h="";
+  if(x.dni)h+=`<div class="resumen-cliente-tel">DNI: ${esc(x.dni)}</div>`;
   if(x.domicilio)h+=`<div class="resumen-cliente-tel">Domicilio: ${esc(x.domicilio)}</div>`;
   if(x.direccion_local)h+=`<div class="resumen-cliente-tel">Local: ${esc(x.direccion_local)}</div>`;
   h+=`<div class="resumen-cliente-tel">IVA: ${esc(x.condicion_iva)}</div>`;
@@ -1487,7 +1491,7 @@ document.getElementById("btn-step3-back")?.addEventListener("click",()=>goToStep
 document.getElementById("btn-step3-next")?.addEventListener("click",()=>{const nombre=document.getElementById("cliente-nombre")?.value.trim();const apellido=document.getElementById("cliente-apellido")?.value.trim();const telefono=document.getElementById("cliente-telefono")?.value.trim();if(!nombre||!apellido){alert("Por favor ingresá nombre y apellido.");return;}if(!telefono){alert("Por favor ingresá tu teléfono.");return;}renderResumen();goToStep(4);});
 document.getElementById("btn-step4-back")?.addEventListener("click",()=>goToStep(3));
 document.getElementById("btn-enviar-final")?.addEventListener("click",()=>enviarPresupuesto());
-document.getElementById("btn-success-ok")?.addEventListener("click",()=>{document.getElementById("success-overlay")?.classList.remove("show");clearCart(true);["cliente-nombre","cliente-apellido","cliente-telefono","cliente-observaciones","cliente-domicilio","cliente-local"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});const ivaEl=document.getElementById("cliente-iva");if(ivaEl)ivaEl.value="Consumidor Final";showView("home");resetInactivityTimer();});
+document.getElementById("btn-success-ok")?.addEventListener("click",()=>{document.getElementById("success-overlay")?.classList.remove("show");clearCart(true);["cliente-nombre","cliente-apellido","cliente-telefono","cliente-observaciones","cliente-dni","cliente-domicilio","cliente-local"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});const ivaEl=document.getElementById("cliente-iva");if(ivaEl)ivaEl.value="Consumidor Final";showView("home");resetInactivityTimer();});
 
 function startApp(){if(appStarted)return;appStarted=true;showView("home");if(allProductos.length===0)cargarProductos();resetInactivityTimer();maybeShowBubble();}
 
@@ -1884,7 +1888,7 @@ function openProductoDesdeChat(codigo) {
 
 
 /* ══ OTA UPDATE CHECK ══ */
-const APP_VERSION = '1.0.49'; // Current app version
+const APP_VERSION = '1.0.40'; // Current app version
 
 // En iPhone/iPad no hay APK: la app se actualiza sola al subir cambios
 function isIOS() {
